@@ -123,16 +123,23 @@ async fn guard(State(st): State<AppState>, req: Request, next: Next) -> Response
         }
     }
     if req.method() != axum::http::Method::GET && req.method() != axum::http::Method::HEAD {
+        // Browsers send Sec-Fetch-Site; otherwise compare Origin with the
+        // request authority (HTTP/1.1 Host header or HTTP/2 :authority).
         let site = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok());
+        let authority = headers
+            .get(header::HOST)
+            .and_then(|h| h.to_str().ok())
+            .map(str::to_string)
+            .or_else(|| req.uri().authority().map(|a| a.to_string()));
         let cross = match site {
             Some(s) => s != "same-origin" && s != "none",
-            None => match (headers.get(header::ORIGIN), headers.get(header::HOST)) {
-                (Some(o), Some(h)) => {
+            None => match headers.get(header::ORIGIN) {
+                None => false, // non-browser client (curl, scripts)
+                Some(o) => {
                     let o = o.to_str().unwrap_or("");
                     let o = o.split("://").nth(1).unwrap_or(o);
-                    o != h.to_str().unwrap_or("")
+                    authority.as_deref() != Some(o)
                 }
-                _ => false,
             },
         };
         if cross {
