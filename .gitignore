@@ -1,0 +1,9 @@
+/target/
+__pycache__/
+*.egg-info/
+.venv/
+/dist/
+# never commit local configs or secrets
+*.env
+*.sqlite3*
+secrets/

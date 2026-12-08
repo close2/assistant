@@ -1,0 +1,43 @@
+# gatekeeper configuration. Non-secret settings only: secrets come from the
+# environment (see DEPLOY.md).
+
+# State DB, raw mails (zstd), documents/PDFs, TLS material.
+data_dir = "/var/lib/assistant/gatekeeper"
+
+# Dashboard + projector endpoint (HTTPS unless tls.mode = "none").
+listen = "0.0.0.0:443"
+# Optional plain-HTTP listener that only redirects to HTTPS.
+redirect_listen = "0.0.0.0:80"
+
+# Unix socket for the aiworker. Peers are authenticated by UID (SO_PEERCRED).
+ai_socket = "/run/assistant/ai.sock"
+ai_allowed_uids = [1012]
+
+# Initial import goes back this many days; afterwards only new mail is fetched.
+backfill_days = 365
+poll_interval_secs = 300
+# Delivered orders stay on the overview/projector for this many days.
+delivered_visible_days = 7
+
+[tls]
+# "lan-cert" (close2/cert-provider-for-lan), "files" or "none".
+mode = "lan-cert"
+lan_cert_url = "https://lan-cert.hexe.monster"
+lan_cert_ip = "<assistant-lan-ip>"
+# mode = "files":
+# cert_file = "/etc/assistant/gatekeeper/cert.pem"
+# key_file = "/etc/assistant/gatekeeper/key.pem"
+
+# One block per mailbox account. Read-only IMAP (EXAMINE + BODY.PEEK).
+[[accounts]]
+name = "first@example.com"          # stable id stored in the DB - do not rename later
+host = "imap.gmail.com"             # default
+port = 993                          # default
+username = "first@example.com"
+password_env = "IMAP_PASSWORD_FIRST" # or: password_file = "/path/to/file"
+mailboxes = ["[Gmail]/All Mail"]    # default; for plain IMAP providers e.g. ["INBOX", "Archive"]
+
+[[accounts]]
+name = "second@example.com"
+username = "second@example.com"
+password_env = "IMAP_PASSWORD_SECOND"

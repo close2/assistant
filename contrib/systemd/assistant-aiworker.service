@@ -1,0 +1,44 @@
+# Example unit (reference for the infrastructure repo; see DEPLOY.md).
+[Unit]
+Description=assistant aiworker (Claude API classification/extraction; no mail credentials)
+After=assistant-gatekeeper.service
+Wants=assistant-gatekeeper.service
+
+[Service]
+User=aiworker
+Group=aiworker
+ExecStart=/opt/assistant/aiworker-venv/bin/aiworker
+Environment=AIWORKER_SOCKET=/run/assistant/ai.sock
+Environment=AIWORKER_STATE_DIR=/var/lib/assistant/aiworker
+Environment=AIWORKER_MODEL=claude-opus-5-5
+Environment=AIWORKER_MONTHLY_BUDGET_USD=50
+Environment=ANTHROPIC_API_KEY_FILE=/etc/assistant/aiworker/anthropic-api-key
+Restart=always
+RestartSec=30
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/assistant/aiworker
+InaccessiblePaths=/var/lib/assistant/gatekeeper /etc/assistant/gatekeeper /var/backups/assistant
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=350M
+
+[Install]
+WantedBy=multi-user.target

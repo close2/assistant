@@ -1,0 +1,37 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Debian 13 (trixie) ships glibc 2.41 and Python 3.13; Ubuntu 24.04 (glibc 2.39) binaries run there.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build gatekeeper
+        run: cargo build --release --locked -p gatekeeper
+      - name: Build aiworker wheelhouse (offline install on the target)
+        run: pip wheel ./aiworker -w dist/wheelhouse
+      - name: Package
+        run: |
+          set -euo pipefail
+          name="assistant-${GITHUB_REF_NAME}-linux-x86_64"
+          mkdir -p "pkg/$name/bin" "pkg/$name/share"
+          cp target/release/gatekeeper "pkg/$name/bin/"
+          cp -r dist/wheelhouse "pkg/$name/wheelhouse"
+          cp -r config contrib DEPLOY.md README.md "pkg/$name/share/"
+          tar -C pkg -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            assistant-*.tar.gz
+            assistant-*.tar.gz.sha256
